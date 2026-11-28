@@ -1,0 +1,50 @@
+//@version=6
+// GoldBot SMA-Crossover – TradingView-Version der Python-Strategie
+strategy("GoldBot SMA-Crossover", overlay = true, initial_capital = 10000,
+     default_qty_type = strategy.percent_of_equity, default_qty_value = 95,
+     commission_type = strategy.commission.percent, commission_value = 0.05)
+
+fastLen    = input.int(20, "Schneller SMA", minval = 1)
+slowLen    = input.int(50, "Langsamer SMA", minval = 2)
+allowShort = input.bool(false, "Short erlauben")
+slPct      = input.float(5.0, "Stop-Loss % (0 = aus)", minval = 0, step = 0.5)
+tpPct      = input.float(0.0, "Take-Profit % (0 = aus)", minval = 0, step = 0.5)
+
+fastMa = ta.sma(close, fastLen)
+slowMa = ta.sma(close, slowLen)
+plot(fastMa, "SMA schnell", color = color.orange)
+plot(slowMa, "SMA langsam", color = color.blue)
+
+// Zielposition: 1 = long, 0 = flat, -1 = short
+int signal = na(slowMa) ? 0 : fastMa > slowMa ? 1 : fastMa < slowMa ? (allowShort ? -1 : 0) : 0
+
+// Nach einem Stop erst wieder einsteigen, wenn sich das Signal ändert
+var int blocked = 0
+if strategy.closedtrades > nz(strategy.closedtrades[1])
+    n = strategy.closedtrades - 1
+    exitId = strategy.closedtrades.exit_id(n)
+    if exitId == "Long Exit" or exitId == "Short Exit"
+        blocked := strategy.closedtrades.size(n) > 0 ? 1 : -1
+if blocked != 0 and signal != blocked
+    blocked := 0
+
+// Orders werden zum Eröffnungskurs der nächsten Kerze ausgeführt (kein Look-Ahead)
+if blocked == 0
+    if signal == 1 and strategy.position_size <= 0
+        strategy.entry("Long", strategy.long)
+    else if signal == -1 and strategy.position_size >= 0
+        strategy.entry("Short", strategy.short)
+    else if signal == 0 and strategy.position_size != 0
+        strategy.close_all(comment = "Signal")
+
+// Stop-Loss / Take-Profit relativ zum Einstiegskurs
+if slPct > 0 or tpPct > 0
+    avg = strategy.position_avg_price
+    if strategy.position_size > 0
+        strategy.exit("Long Exit", "Long",
+             stop  = slPct > 0 ? avg * (1 - slPct / 100) : na,
+             limit = tpPct > 0 ? avg * (1 + tpPct / 100) : na)
+    if strategy.position_size < 0
+        strategy.exit("Short Exit", "Short",
+             stop  = slPct > 0 ? avg * (1 + slPct / 100) : na,
+             limit = tpPct > 0 ? avg * (1 - tpPct / 100) : na)

@@ -69,6 +69,7 @@ goldbot/
   backtest.py   Backtest und Kennzahlen (CAGR, Drawdown, Sharpe, …)
   paper.py      Paper-Trading-Schleife
   cli.py        Kommandozeile
+tradingview/    Pine-Script-Version für TradingView
 tests/          pytest-Tests (python -m pytest)
 ```
 
@@ -77,6 +78,18 @@ tests/          pytest-Tests (python -m pytest)
 Eine Klasse von `Strategy` ableiten, `warmup` und `signals(df)` implementieren
 (Rückgabe pro Kerze: `1` long, `0` flat, `-1` short) und in `STRATEGIES` in
 `goldbot/strategy.py` eintragen.
+
+## TradingView
+
+In [`tradingview/goldbot_sma.pine`](tradingview/goldbot_sma.pine) liegt dieselbe Strategie
+als Pine Script. So testest du sie:
+
+1. Auf tradingview.com einen Gold-Chart öffnen (z. B. `XAUUSD` oder `GC1!`, Tageschart).
+2. Den Pine-Editor öffnen, den Code einfügen und „Zum Chart hinzufügen“ wählen.
+3. Die Ergebnisse stehen im Strategietester. Parameter lassen sich über das Zahnrad ändern.
+
+Die Ergebnisse können leicht vom Python-Backtest abweichen, weil TradingView andere
+Kursdaten nutzt und keine Slippage voreingestellt ist.
 
 ## Hinweis
 
